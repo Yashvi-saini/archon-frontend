@@ -13,6 +13,11 @@ export function validateEmail(email: string): string | null {
   return null;
 }
 
+export function validateLoginPassword(password: string): string | null {
+  if (!password.trim()) return "Password is required.";
+  return null;
+}
+
 export function validatePassword(password: string): string | null {
   const trimmed = password.trim();
   if (!trimmed) return "Password is required.";

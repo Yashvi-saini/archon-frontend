@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, ChevronLeft } from "lucide-react";
 import { loginUser } from "../api/auth";
 import { toast } from "sonner";
-import { validateEmail, validatePassword } from "../utils/validators";
+import { validateEmail, validateLoginPassword } from "../utils/validators";
 import { useAuth } from "@/providers/auth-provider";
 
 export function LoginForm() {
@@ -42,7 +42,7 @@ export function LoginForm() {
       const emailError = validateEmail(value);
       if (emailError) err = emailError;
     } else if (field === "password") {
-      const passwordError = validatePassword(value);
+      const passwordError = validateLoginPassword(value);
       if (passwordError) err = passwordError;
     }
     setErrors((prev) => ({ ...prev, [field]: err }));
