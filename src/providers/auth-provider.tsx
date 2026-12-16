@@ -68,7 +68,7 @@ function isPublicRoute(pathname: string): boolean {
   });
 }
 
-const PROTECTED_ROUTES = ["/dashboard", "/interviews", "/reports", "/analytics", "/settings", "/quiz"];
+const PROTECTED_ROUTES = ["/dashboard", "/interviews", "/interview", "/reports", "/analytics", "/settings", "/quiz"];
 
 function isProtectedRoute(pathname: string): boolean {
   return PROTECTED_ROUTES.some((route) => {
