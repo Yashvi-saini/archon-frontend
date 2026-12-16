@@ -107,71 +107,67 @@ export function ActivityHeatmap({ days }: ActivityHeatmapProps) {
         </div>
       </div>
 
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-        <div className="overflow-x-auto pb-1">
-          <div className="inline-flex flex-col gap-1">
-            {/* Month labels */}
-            <div className="flex items-center gap-1 pl-8 text-[10px] font-mono text-zinc-400 h-4">
-              {weeks.map((_, wIdx) => {
-                const header = monthHeaders.find((h) => h.colIndex === wIdx);
-                return (
-                  <div key={wIdx} className="w-3 shrink-0 text-left">
-                    {header ? header.label : ""}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Grid with day-of-week labels */}
-            <div className="flex gap-2">
-              <div className="flex flex-col gap-1 text-[10px] font-mono text-zinc-400 pr-1 select-none">
-                {DAY_LABELS.map((label, idx) => (
-                  <div key={label} className="h-3 leading-[12px]">
-                    {idx % 2 === 1 ? label : ""}
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex gap-1">
-                {weeks.map((week, wIdx) => (
-                  <div key={wIdx} className="flex flex-col gap-1">
-                    {week.map((day) => (
-                      <div
-                        key={day.date}
-                        title={day.isFuture ? undefined : `${day.date}: ${day.count} architecture sessions`}
-                        className={`w-3 h-3 rounded-xs ${getColor(day.count, day.isFuture)} ${
-                          day.isFuture ? "" : "transition-transform hover:scale-125 cursor-pointer"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
+      <div className="w-full space-y-1">
+        {/* Month labels aligned to 52-column grid */}
+        <div className="flex items-center gap-2">
+          <div className="w-7 shrink-0" />
+          <div className="flex-1 grid grid-cols-[repeat(52,minmax(0,1fr))] gap-1 text-[10px] font-mono text-zinc-400 h-4">
+            {weeks.map((_, wIdx) => {
+              const header = monthHeaders.find((h) => h.colIndex === wIdx);
+              return (
+                <div key={wIdx} className="text-left overflow-visible whitespace-nowrap">
+                  {header ? header.label : ""}
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Summary metrics so the card feels balanced */}
-        <div className="grid grid-cols-3 gap-4 lg:gap-6 px-4 py-3 rounded-lg bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200/60 dark:border-zinc-800/60 shrink-0">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Active Days</p>
-            <p className="text-lg font-bold text-zinc-900 dark:text-zinc-50 mt-0.5">{activeDays}</p>
+        {/* 7-row x 52-column fluid grid (fits 100% width with no horizontal scroll) */}
+        <div className="flex items-stretch gap-2">
+          <div className="w-7 shrink-0 grid grid-rows-7 gap-1 text-[10px] font-mono text-zinc-400 select-none">
+            {DAY_LABELS.map((label, idx) => (
+              <div key={label} className="flex items-center">
+                {idx % 2 === 1 ? label : ""}
+              </div>
+            ))}
           </div>
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">This Week</p>
-            <p className="text-lg font-bold text-zinc-900 dark:text-zinc-50 mt-0.5">{thisWeekSessions}</p>
-          </div>
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Weekly Avg</p>
-            <p className="text-lg font-bold text-zinc-900 dark:text-zinc-50 mt-0.5">
-              {(totalSessions / WEEKS_TO_SHOW).toFixed(1)}
-            </p>
+
+          <div className="flex-1 grid grid-cols-[repeat(52,minmax(0,1fr))] gap-1">
+            {weeks.map((week, wIdx) => (
+              <div key={wIdx} className="grid grid-rows-7 gap-1">
+                {week.map((day) => (
+                  <div
+                    key={day.date}
+                    title={day.isFuture ? undefined : `${day.date}: ${day.count} architecture sessions`}
+                    className={`w-full aspect-square rounded-xs ${getColor(day.count, day.isFuture)} ${
+                      day.isFuture ? "" : "transition-transform hover:scale-125 cursor-pointer"
+                    }`}
+                  />
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-1">
-        <span>Consistency Goal: {weeklyGoal}+ sessions / week</span>
+      <div className="flex flex-wrap items-center justify-between gap-4 text-[11px] text-zinc-400 pt-1">
+        <div className="flex flex-wrap items-center gap-4">
+          <span>Consistency Goal: {weeklyGoal}+ sessions / week</span>
+          <span className="text-zinc-500 dark:text-zinc-500">•</span>
+          <span>
+            Active Days: <strong className="text-zinc-900 dark:text-zinc-100">{activeDays}</strong>
+          </span>
+          <span>
+            This Week: <strong className="text-zinc-900 dark:text-zinc-100">{thisWeekSessions}</strong>
+          </span>
+          <span>
+            Weekly Avg:{" "}
+            <strong className="text-zinc-900 dark:text-zinc-100">
+              {(totalSessions / WEEKS_TO_SHOW).toFixed(1)}
+            </strong>
+          </span>
+        </div>
         <span
           className={`font-semibold ${
             onTrack ? "text-emerald-600 dark:text-emerald-400" : "text-amber-500 dark:text-amber-400"
