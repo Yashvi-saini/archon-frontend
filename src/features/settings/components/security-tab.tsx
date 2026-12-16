@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { Eye, EyeOff, KeyRound, Loader2, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
 import { changePassword, fetchPasswordStatus } from "../api/settings";
 import { validatePassword } from "@/features/auth/utils/validators";
 
 export function SecurityTab() {
   const [hasPassword, setHasPassword] = useState<boolean | null>(null);
   const [isCheckingStatus, setIsCheckingStatus] = useState(true);
+  const [statusError, setStatusError] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -18,23 +20,24 @@ export function SecurityTab() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
+  const loadStatus = useCallback(() => {
+    setIsCheckingStatus(true);
+    setStatusError(false);
     fetchPasswordStatus()
       .then((res) => {
-        if (active) setHasPassword(res.has_password);
+        setHasPassword(Boolean(res.has_password));
       })
       .catch(() => {
-        if (active) setHasPassword(true);
+        setStatusError(true);
       })
       .finally(() => {
-        if (active) setIsCheckingStatus(false);
+        setIsCheckingStatus(false);
       });
-
-    return () => {
-      active = false;
-    };
   }, []);
+
+  useEffect(() => {
+    loadStatus();
+  }, [loadStatus]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,6 +89,24 @@ export function SecurityTab() {
     );
   }
 
+  if (statusError || hasPassword === null) {
+    return (
+      <div className="space-y-3 py-4 max-w-lg">
+        <p className="text-xs text-rose-500 font-medium">
+          Could not check your password status. Make sure the backend server is updated and running.
+        </p>
+        <button
+          type="button"
+          onClick={loadStatus}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-bold cursor-pointer"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 max-w-lg">
       <div className="flex items-start gap-3">
@@ -107,9 +128,14 @@ export function SecurityTab() {
       <form onSubmit={handleSubmit} className="space-y-4">
         {hasPassword && (
           <div className="space-y-1.5">
-            <label htmlFor="current-password" className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-              Current Password
-            </label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="current-password" className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                Current Password
+              </label>
+              <Link href="/forgot-password" className="text-[11px] font-semibold text-primary hover:underline">
+                Forgot password?
+              </Link>
+            </div>
             <div className="relative">
               <input
                 id="current-password"

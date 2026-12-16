@@ -100,7 +100,6 @@ function buildInterviewUrl(sessionId: string, question: Question): string {
 
 export default function InterviewsPage() {
   const router = useRouter();
-  const [customTopic, setCustomTopic] = useState("");
   const [startingId, setStartingId] = useState<string | null>(null);
 
   const { mutateAsync: startInterview } = useStartInterview();
@@ -128,30 +127,6 @@ export default function InterviewsPage() {
       const result = await startInterview(payload);
       toast.success("Interview session started!");
       router.push(buildInterviewUrl(result.session_id, result.question));
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to start interview. Please try again.";
-      toast.error(message);
-    } finally {
-      setStartingId(null);
-    }
-  };
-
-  const handleCustomSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customTopic.trim()) {
-      toast.error("Please enter a custom scenario name");
-      return;
-    }
-    setStartingId("custom");
-    try {
-      const payload: CreateInterviewRequest = { difficulty: "medium" };
-      const result = await startInterview(payload);
-      toast.success("Custom interview session started!");
-      const question = {
-        ...result.question,
-        title: customTopic.trim(),
-      };
-      router.push(buildInterviewUrl(result.session_id, question));
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Failed to start interview. Please try again.";
       toast.error(message);
@@ -223,39 +198,6 @@ export default function InterviewsPage() {
             </div>
           );
         })}
-      </div>
-
-      <div className="p-6 bg-white dark:bg-[#111318] border border-zinc-200 dark:border-zinc-800 rounded-xl max-w-2xl space-y-4">
-        <div>
-          <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">Custom Scenario</h2>
-          <p className="text-xs text-zinc-450 dark:text-zinc-500 mt-0.5">
-            Define your own architecture scenario and start practicing immediately.
-          </p>
-        </div>
-
-        <form onSubmit={handleCustomSubmit} className="flex gap-3">
-          <input
-            type="text"
-            placeholder="e.g. Design a Distributed Web Crawler"
-            value={customTopic}
-            onChange={(e) => setCustomTopic(e.target.value)}
-            className="flex-1 px-3.5 py-2 text-xs bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 rounded-lg text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary/30 focus:border-primary/50"
-          />
-          <button
-            type="submit"
-            disabled={!!startingId}
-            className="px-5 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-primary dark:hover:bg-primary/90 text-white font-semibold text-xs rounded-xl transition-all cursor-pointer flex-shrink-0 disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center gap-1.5 shadow-xs hover:shadow-md"
-          >
-            {startingId === "custom" ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Starting...
-              </>
-            ) : (
-              "Launch Custom"
-            )}
-          </button>
-        </form>
       </div>
     </div>
   );
