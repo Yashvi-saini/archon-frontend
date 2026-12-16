@@ -71,3 +71,18 @@ export async function saveUserSettings(settings: UserSettings): Promise<void> {
 
   await apiClient.put("/api/v1/settings", payload);
 }
+
+export interface PasswordStatus {
+  has_password: boolean;
+}
+
+export async function fetchPasswordStatus(): Promise<PasswordStatus> {
+  return apiClient.get<PasswordStatus>("/password-status");
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await apiClient.post("/change-password", {
+    current_password: currentPassword,
+    new_password: newPassword,
+  });
+}

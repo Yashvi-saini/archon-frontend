@@ -6,11 +6,12 @@ import { ProfileRoleTab } from "./profile-role-tab";
 import { InterviewerAiTab } from "./interviewer-ai-tab";
 import { WorkspaceCanvasTab } from "./workspace-canvas-tab";
 import { PreferencesTab } from "./preferences-tab";
+import { SecurityTab } from "./security-tab";
 import type { UserSettings } from "../types";
-import { Check, User, Bot, Layout, BellRing, Loader2, RefreshCw } from "lucide-react";
+import { Check, User, Bot, Layout, BellRing, ShieldCheck, Loader2, RefreshCw } from "lucide-react";
 import { useUserSettings, useUpdateUserSettings } from "../hooks/use-settings";
 
-type SettingsTabKey = "profile" | "ai" | "canvas" | "preferences";
+type SettingsTabKey = "profile" | "ai" | "canvas" | "preferences" | "security";
 
 // Structural zero-value defaults — used only while API is loading, never shown as fake data
 const EMPTY_SETTINGS: UserSettings = {
@@ -76,6 +77,7 @@ export function SettingsView() {
     { key: "ai", label: "AI Interviewer Persona", icon: Bot },
     { key: "canvas", label: "Whiteboard & Canvas", icon: Layout },
     { key: "preferences", label: "Goals & Notifications", icon: BellRing },
+    { key: "security", label: "Account & Security", icon: ShieldCheck },
   ];
 
   if (isServerError) {
@@ -123,29 +125,31 @@ export function SettingsView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          {hasChanges && (
-            <button
-              onClick={handleReset}
-              disabled={!serverSettings}
-              className="px-3 py-1.5 text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer disabled:opacity-40"
-            >
-              Reset
-            </button>
-          )}
-          <button
-            onClick={handleSave}
-            disabled={updateMutation.isPending || isServerLoading}
-            className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 text-xs font-bold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs disabled:opacity-50"
-          >
-            {updateMutation.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Check className="h-3.5 w-3.5" />
+        {activeTab !== "security" && (
+          <div className="flex items-center gap-2.5">
+            {hasChanges && (
+              <button
+                onClick={handleReset}
+                disabled={!serverSettings}
+                className="px-3 py-1.5 text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer disabled:opacity-40"
+              >
+                Reset
+              </button>
             )}
-            Save Changes
-          </button>
-        </div>
+            <button
+              onClick={handleSave}
+              disabled={updateMutation.isPending || isServerLoading}
+              className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 text-xs font-bold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs disabled:opacity-50"
+            >
+              {updateMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Check className="h-3.5 w-3.5" />
+              )}
+              Save Changes
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
@@ -194,6 +198,7 @@ export function SettingsView() {
               {activeTab === "preferences" && (
                 <PreferencesTab settings={settings} onChange={handleChange} />
               )}
+              {activeTab === "security" && <SecurityTab />}
             </>
           )}
         </div>
