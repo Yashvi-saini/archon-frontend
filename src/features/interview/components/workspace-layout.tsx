@@ -20,6 +20,8 @@ import {
   UploadCloud,
   Bot,
   Trash2,
+  Mic,
+  MicOff,
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -30,6 +32,7 @@ import { ComponentLibraryDrawer } from "./canvas/component-palette";
 import { useInterviewWs } from "../hooks/use-interview-ws";
 import { useInterviewDiagram } from "../hooks/use-interview-diagram";
 import { useSubmitInterview } from "../hooks/use-submit-interview";
+import { useVoiceInterviewer } from "../hooks/use-voice-interviewer";
 import {
   buildElementSnapshotMap,
   EDGE_SHAPE_TYPES,
@@ -155,6 +158,35 @@ export function InterviewWorkspace({ sessionId }: WorkspaceLayoutProps) {
       return [...prev, msg];
     });
   }, []);
+
+  const handleVoiceTranscriptComplete = useCallback(
+    (transcript: string) => {
+      const clean = transcript.trim();
+      if (!clean) return;
+
+      const userMsg: ChatMessage = {
+        id: `user-voice-${Date.now()}`,
+        sender: "user",
+        text: clean,
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      };
+      addMessage(userMsg);
+      sendChatRef.current(clean);
+      setInputText("");
+      toast.success("Voice sent to AI Interviewer");
+    },
+    [addMessage]
+  );
+
+  const {
+    isListening,
+    isTranscribing,
+    interimTranscript,
+    toggleListening,
+    stopListening,
+  } = useVoiceInterviewer({
+    onTranscriptComplete: handleVoiceTranscriptComplete,
+  });
 
   const {
     wsStatus,
@@ -431,6 +463,8 @@ export function InterviewWorkspace({ sessionId }: WorkspaceLayoutProps) {
     e.preventDefault();
     if (!inputText.trim()) return;
 
+    if (isListening) stopListening();
+
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
       sender: "user",
@@ -443,6 +477,8 @@ export function InterviewWorkspace({ sessionId }: WorkspaceLayoutProps) {
   };
 
   const handleGetAiFeedback = () => {
+    if (isListening) stopListening();
+
     const api = excalidrawAPI as { getSceneElements: () => ExcalidrawElementSnapshot[] } | null;
     const elements = api?.getSceneElements() ?? [];
     const nodes = elements.filter((el) => !el.isDeleted && NODE_SHAPE_TYPES.has(el.type));
@@ -470,12 +506,19 @@ export function InterviewWorkspace({ sessionId }: WorkspaceLayoutProps) {
   };
 
   const handleToggleTimer = () => {
-    setIsTimerRunning((v) => !v);
+    setIsTimerRunning((v) => {
+      const next = !v;
+      if (!next && isListening) {
+        stopListening();
+      }
+      return next;
+    });
   };
 
   const submitInterviewMutation = useSubmitInterview();
 
   const handleSubmitDesign = async () => {
+    stopListening();
     setIsTimerRunning(false);
     toast.loading("Submitting interview to AI...", { id: "submit-interview" });
     try {
@@ -488,6 +531,18 @@ export function InterviewWorkspace({ sessionId }: WorkspaceLayoutProps) {
     }
   };
 
+  useEffect(() => {
+    return () => {
+      stopListening();
+    };
+  }, [stopListening]);
+
+  useEffect(() => {
+    if (interviewStage === "COMPLETED") {
+      stopListening();
+    }
+  }, [interviewStage, stopListening]);
+
   return (
     <div className="flex flex-col h-screen w-screen bg-zinc-50 dark:bg-[#08090c] text-foreground select-none overflow-hidden">
       <header className="h-14 border-b border-zinc-200 dark:border-zinc-850 bg-white dark:bg-[#0a0c10] flex items-center justify-between px-6 flex-shrink-0 z-40">
@@ -495,6 +550,7 @@ export function InterviewWorkspace({ sessionId }: WorkspaceLayoutProps) {
           <button
             onClick={() => {
               if (confirm("Exit the session? Your whiteboard and chat are saved on the server.")) {
+                stopListening();
                 router.push("/interviews");
               }
             }}
@@ -638,10 +694,22 @@ export function InterviewWorkspace({ sessionId }: WorkspaceLayoutProps) {
               <span className="text-xs font-bold tracking-tight text-zinc-900 dark:text-zinc-50 truncate">
                 Interviewer
               </span>
-              <span className="inline-flex items-center gap-1 text-[9.5px] text-zinc-400 font-medium shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Ready
-              </span>
+              {isListening ? (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 animate-pulse font-medium shrink-0">
+                  <Mic className="h-2.5 w-2.5" />
+                  Listening
+                </span>
+              ) : isTranscribing ? (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 animate-pulse font-medium shrink-0">
+                  <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                  Transcribing
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[9.5px] text-zinc-400 font-medium shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Ready
+                </span>
+              )}
             </div>
           </div>
 
@@ -800,12 +868,58 @@ export function InterviewWorkspace({ sessionId }: WorkspaceLayoutProps) {
             onSubmit={handleSendMessage}
             className="p-3.5 border-t border-zinc-200 dark:border-zinc-850 bg-zinc-50/50 dark:bg-[#090a0e] flex flex-col gap-2"
           >
+            {(interimTranscript || isTranscribing || isListening) && (
+              <div className="text-[11px] text-zinc-600 dark:text-zinc-300 italic flex items-center gap-1.5 px-3 py-1 bg-zinc-100 dark:bg-zinc-800/80 rounded-lg animate-pulse border border-zinc-200 dark:border-zinc-700">
+                {isTranscribing ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                    <span>Transcribing speech...</span>
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-3 w-3 text-rose-500 animate-bounce" />
+                    <span className="truncate">Listening to candidate speech... Click mic when done</span>
+                  </>
+                )}
+              </div>
+            )}
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleListening}
+                disabled={wsStatus !== "open" || isTranscribing}
+                className={`p-2.5 rounded-xl border transition-all cursor-pointer flex-shrink-0 ${
+                  isListening
+                    ? "bg-rose-500 text-white border-rose-600 shadow-md animate-pulse"
+                    : isTranscribing
+                    ? "bg-zinc-100 dark:bg-zinc-800 text-primary border-zinc-200 dark:border-zinc-700 opacity-70"
+                    : "bg-zinc-100 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                }`}
+                title={
+                  isListening
+                    ? "Stop voice recording and send to AI interviewer"
+                    : isTranscribing
+                    ? "Transcribing voice..."
+                    : "Click to speak with AI interviewer"
+                }
+              >
+                {isTranscribing ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                ) : isListening ? (
+                  <MicOff className="h-4 w-4" />
+                ) : (
+                  <Mic className="h-4 w-4" />
+                )}
+              </button>
               <input
                 type="text"
                 placeholder={
-                  wsStatus === "open"
-                    ? "Explain your design or ask a question..."
+                  isTranscribing
+                    ? "Transcribing speech..."
+                    : isListening
+                    ? "Recording voice... Click mic when done speaking"
+                    : wsStatus === "open"
+                    ? "Explain design or click mic to talk..."
                     : "AI connection unavailable..."
                 }
                 value={inputText}
