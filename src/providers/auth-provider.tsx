@@ -4,13 +4,13 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useRouter, usePathname } from "next/navigation";
 
 import { refreshAccessToken } from "@/features/auth";
-
-//all tokens
-const TOKEN_KEYS = {
-  access: "archon_access_token",
-  refresh: "archon_refresh_token",
-  email: "archon_user_email",
-} as const;
+import {
+  clearTokens,
+  getAccessToken as getStoredAccessToken,
+  getStoredUserEmail,
+  saveTokens,
+  saveUserEmail,
+} from "@/lib/token-storage";
 
 export function parseEmailFromToken(token: string | null): string | null {
   if (!token) return null;
@@ -31,24 +31,12 @@ export function parseEmailFromToken(token: string | null): string | null {
   }
 }
 
-function getStoredToken(key: string): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(key);
-}
-
-function storeTokens(accessToken: string, refreshToken: string) {
-  localStorage.setItem(TOKEN_KEYS.access, accessToken);
-  localStorage.setItem(TOKEN_KEYS.refresh, refreshToken);
+function storeTokens(accessToken: string, refreshToken: string, rememberMe = true) {
+  saveTokens(accessToken, refreshToken, rememberMe);
   const email = parseEmailFromToken(accessToken);
   if (email) {
-    localStorage.setItem(TOKEN_KEYS.email, email);
+    saveUserEmail(email, rememberMe);
   }
-}
-
-function clearTokens() {
-  localStorage.removeItem(TOKEN_KEYS.access);
-  localStorage.removeItem(TOKEN_KEYS.refresh);
-  localStorage.removeItem(TOKEN_KEYS.email);
 }
 
 //context
@@ -57,7 +45,7 @@ interface AuthContextType {
   isLoading: boolean;
   accessToken: string | null;
   userEmail: string | null;
-  login: (accessToken: string, refreshToken: string) => void;
+  login: (accessToken: string, refreshToken: string, rememberMe?: boolean) => void;
   logout: () => void;
 }
 
@@ -129,8 +117,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // Fallback to localStorage
-        const stored = getStoredToken(TOKEN_KEYS.access);
+        // Fallback to stored token (localStorage or sessionStorage)
+        const stored = getStoredAccessToken();
         if (stored) {
           setAccessToken(stored);
           setIsLoading(false);
@@ -187,8 +175,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [isLoading, accessToken, pathname, router]);
 
-  const login = useCallback((newAccessToken: string, newRefreshToken: string) => {
-    storeTokens(newAccessToken, newRefreshToken);
+  const login = useCallback((newAccessToken: string, newRefreshToken: string, rememberMe = true) => {
+    storeTokens(newAccessToken, newRefreshToken, rememberMe);
     setAccessToken(newAccessToken);
   }, []);
 
@@ -199,7 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const isAuthenticated = !!accessToken;
-  const userEmail = parseEmailFromToken(accessToken) || (typeof window !== "undefined" ? getStoredToken(TOKEN_KEYS.email) : null);
+  const userEmail = parseEmailFromToken(accessToken) || (typeof window !== "undefined" ? getStoredUserEmail() : null);
 
   return (
     <AuthContext.Provider value={{ isAuthenticated, isLoading, accessToken, userEmail, login, logout }}>

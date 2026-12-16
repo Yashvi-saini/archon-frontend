@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { buildChatWsUrl } from "../api/interview";
+import { getAccessToken, getRefreshToken, saveTokens } from "@/lib/token-storage";
 import type {
   ChatMessage,
   WsEdgeData,
@@ -59,7 +60,7 @@ export function useInterviewWs(
 
     const tryRefreshToken = async () => {
       if (typeof window === "undefined") return;
-      const refreshToken = localStorage.getItem("archon_refresh_token");
+      const refreshToken = getRefreshToken();
       if (!refreshToken) return;
 
       try {
@@ -77,7 +78,7 @@ export function useInterviewWs(
             data?.data?.access_token ||
             data?.accessToken;
           if (newAccessToken) {
-            localStorage.setItem("archon_access_token", newAccessToken);
+            saveTokens(newAccessToken);
           }
         }
       } catch {
@@ -87,14 +88,11 @@ export function useInterviewWs(
     const connect = () => {
       if (!active) return;
 
-      const token =
-        typeof window !== "undefined"
-          ? localStorage.getItem("archon_access_token")
-          : null;
+      const token = getAccessToken();
 
       if (!token) {
         tryRefreshToken().then(() => {
-          if (active && localStorage.getItem("archon_access_token")) {
+          if (active && getAccessToken()) {
             connect();
           } else {
             setWsStatus("error");

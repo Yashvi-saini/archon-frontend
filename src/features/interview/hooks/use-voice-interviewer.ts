@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
+import { getAccessToken, getRefreshToken, saveTokens } from "@/lib/token-storage";
 
 interface UseVoiceInterviewerOptions {
   onTranscriptComplete?: (transcript: string) => void;
@@ -79,7 +80,7 @@ function getApiBaseUrl(): string {
 }
 
 async function fetchWithAuthRetry(url: string, init: RequestInit = {}): Promise<Response> {
-  const token = typeof window !== "undefined" ? localStorage.getItem("archon_access_token") : null;
+  const token = getAccessToken();
   const headers = new Headers(init.headers || {});
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
@@ -87,7 +88,7 @@ async function fetchWithAuthRetry(url: string, init: RequestInit = {}): Promise<
 
   let res = await fetch(url, { ...init, headers });
   if (res.status === 401 && typeof window !== "undefined") {
-    const refreshToken = localStorage.getItem("archon_refresh_token");
+    const refreshToken = getRefreshToken();
     if (refreshToken) {
       try {
         const apiBase = getApiBaseUrl();
@@ -104,7 +105,7 @@ async function fetchWithAuthRetry(url: string, init: RequestInit = {}): Promise<
             data?.accessToken ||
             data?.data?.accessToken;
           if (newToken) {
-            localStorage.setItem("archon_access_token", newToken);
+            saveTokens(newToken);
             headers.set("Authorization", `Bearer ${newToken}`);
             res = await fetch(url, { ...init, headers });
           }

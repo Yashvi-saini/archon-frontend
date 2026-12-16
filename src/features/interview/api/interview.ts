@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import { getAccessToken } from "@/lib/token-storage";
 import type {
   CreateInterviewRequest,
   StartInterviewResponse,
@@ -37,7 +38,7 @@ export async function fetchInterviewDiagram(sessionId: string): Promise<DiagramR
 }
 
 export function buildChatWsUrl(sessionId: string): string {
-  const token = typeof window !== "undefined" ? localStorage.getItem("archon_access_token") ?? "" : "";
+  const token = getAccessToken() ?? "";
   let apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8071";
 
   if (!apiBaseUrl.startsWith("http://") && !apiBaseUrl.startsWith("https://") && !apiBaseUrl.startsWith("ws://") && !apiBaseUrl.startsWith("wss://")) {

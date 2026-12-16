@@ -8,6 +8,7 @@ import { loginUser } from "../api/auth";
 import { toast } from "sonner";
 import { validateEmail, validateLoginPassword } from "../utils/validators";
 import { useAuth } from "@/providers/auth-provider";
+import { saveUserEmail } from "@/lib/token-storage";
 
 export function LoginForm() {
   const router = useRouter();
@@ -82,20 +83,18 @@ export function LoginForm() {
     }
 
     setIsLoading(true);
-    const response = await loginUser(email, password);
+    const response = await loginUser(email, password, rememberMe);
     setIsLoading(false);
 
     if (response.success) {
-      if (typeof window !== "undefined") {
-        localStorage.setItem("archon_user_email", email);
-      }
+      saveUserEmail(email, rememberMe);
 
       // Extract tokens from response — backend may return them at top level or inside data
       const accessToken = response.access_token || response.data?.access_token;
       const refreshToken = response.refresh_token || response.data?.refresh_token;
 
       if (accessToken && refreshToken) {
-        login(accessToken, refreshToken);
+        login(accessToken, refreshToken, rememberMe);
       }
 
       toast.success("Login successful!");

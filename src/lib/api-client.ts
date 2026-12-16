@@ -1,3 +1,10 @@
+import {
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  saveTokens,
+} from "@/lib/token-storage";
+
 export function getApiBaseUrl(): string {
   if (process.env.NEXT_PUBLIC_API_URL) {
     return process.env.NEXT_PUBLIC_API_URL;
@@ -14,28 +21,9 @@ export function getApiBaseUrl(): string {
 
 const API_BASE_URL = getApiBaseUrl();
 
-function getAccessToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("archon_access_token");
-}
-
-function getRefreshToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("archon_refresh_token");
-}
-
-function saveTokens(accessToken: string, refreshToken?: string) {
-  if (typeof window === "undefined") return;
-  localStorage.setItem("archon_access_token", accessToken);
-  if (refreshToken) {
-    localStorage.setItem("archon_refresh_token", refreshToken);
-  }
-}
-
 function clearTokensAndRedirect() {
   if (typeof window === "undefined") return;
-  localStorage.removeItem("archon_access_token");
-  localStorage.removeItem("archon_refresh_token");
+  clearTokens();
   window.dispatchEvent(new Event("archon:unauthorized"));
   if (window.location.pathname !== "/login" && window.location.pathname !== "/") {
     window.location.href = "/login";

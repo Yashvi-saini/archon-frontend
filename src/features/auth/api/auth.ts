@@ -1,3 +1,5 @@
+import { getAccessToken, getRefreshToken } from "@/lib/token-storage";
+
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export interface ApiResponse<T = any> {
@@ -40,17 +42,6 @@ export function sanitizeBackendError(error: string): string {
   }
 
   return error;
-}
-
-// Get stored access token for authenticated requests
-function getAccessToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("archon_access_token");
-}
-
-function getRefreshToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("archon_refresh_token");
 }
 
 async function request<T = any>(path: string, body?: Record<string, any>, requireAuth = false): Promise<ApiResponse<T>> {
@@ -107,8 +98,8 @@ export async function verifyEmail(email: string, otp: string) {
 }
 
 // 3. Login User 
-export async function loginUser(email: string, password: string) {
-  return request("/login", { email, password });
+export async function loginUser(email: string, password: string, rememberMe = false) {
+  return request("/login", { email, password, remember_me: rememberMe });
 }
 
 // 4. Refresh Token
